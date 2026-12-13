@@ -36,7 +36,8 @@ app.use(async (req, res) => {
     const parsedUrl = new URL(imageUrl);
     const response = await fetch(imageUrl, {
       headers: {
-        'User-Agent': req.headers['user-agent'] || 'Mozilla/5.0',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
         'Referer': parsedUrl.origin + '/'
       }
     });
@@ -48,13 +49,13 @@ app.use(async (req, res) => {
     const inputBuffer = Buffer.from(await response.arrayBuffer());
     const originalSize = inputBuffer.length;
 
-    let pipeline = sharp(inputBuffer, { animated: false });
+    let pipeline = sharp(inputBuffer, { animated: false, limitInputPixels: false });
     if (grayscale) pipeline = pipeline.grayscale();
     if (maxWidth > 0) pipeline = pipeline.resize({ width: maxWidth, withoutEnlargement: true });
 
     const outputBuffer = isJpeg
       ? await pipeline.jpeg({ quality, progressive: true }).toBuffer()
-      : await pipeline.webp({ quality }).toBuffer();
+      : await pipeline.webp({ quality, effort: 2 }).toBuffer();
 
     res.setHeader('Content-Type', isJpeg ? 'image/jpeg' : 'image/webp');
     res.setHeader('Cache-Control', 'public, max-age=86400');
